@@ -1,0 +1,24 @@
+# Pardubice GTA
+
+Hra ve stylu GTA 1 (pohled shora) se skutečnou mapou Pardubic: centrum, Polabiny, Dukla, Rosice, Svítkov, Dražkovice a Černá za Bory.
+
+## Hraní
+
+Otevři `index.html` přes GitHub Pages, nebo spusť lokální server (`python3 -m http.server`) a otevři http://localhost:8000. Hra je dělaná na mobil na šířku, ale jde ovládat i klávesnicí:
+
+- šipky / WASD: řízení
+- mezerník: ruční brzda (pěšky běh)
+- F nebo Enter: vystoupit / nastoupit
+
+## Co v ní je
+
+- Silnice, mosty, nadjezdy, tunely a podchody s výškovými vrstvami
+- Budovy podle skutečného tvaru a počtu pater, tvarované střechy a strojovny výtahů
+- Terén z laserového výškového modelu DMR 5G
+- Stromy, lesy, ploty, parkoviště, semafory, značky a lampy
+- Den a noc, minimapa, přesun po velké mapě, hlášení chyb
+
+## Zdroje dat
+
+- © přispěvatelé OpenStreetMap, licence ODbL
+- Výškový model DMR 5G © ČÚZK, CC BY 4.0
