@@ -153,6 +153,9 @@ const DECKS=[];{const br=roads.map((r,i)=>i).filter(i=>roads[i].L>0);const used=
 function roadLen0(r){let s=0;const p=r.p;for(let i=2;i<p.length;i+=2)s+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);return s}
 const LARM=new Float32Array(lamps.length);for(let i=0;i<lamps.length;i+=2){let best=null;for(const o of roadsAt(lamps[i],lamps[i+1],14)){if(o.r.c>7||o.r.L!==0)continue;if(!best||o.d<best.d)best=o}
  if(best){const p=best.r.p;let bd=1e9,qx=lamps[i],qy=lamps[i+1];for(let j=0;j<p.length-2;j+=2){const dx=p[j+2]-p[j],dy=p[j+3]-p[j+1],l=dx*dx+dy*dy;let tt=l?((lamps[i]-p[j])*dx+(lamps[i+1]-p[j+1])*dy)/l:0;tt=Math.max(0,Math.min(1,tt));const x=p[j]+dx*tt,y=p[j+1]+dy*tt,d=Math.hypot(x-lamps[i],y-lamps[i+1]);if(d<bd){bd=d;qx=x;qy=y}}LARM[i]=Math.atan2(qy-lamps[i+1],qx-lamps[i]);LARM[i+1]=Math.min(2.2,Math.max(0.6,bd*0.6))}else{LARM[i]=0;LARM[i+1]=0}}
+const POLEL=[];for(let i=0;i<lamps.length;i+=2)POLEL.push(lamps[i],lamps[i+1]);
+for(const s of SG){if(s.a===null||s.t===4)continue;const c=Math.cos(s.a),sn=Math.sin(s.a);for(const sd of (s.t===3||s.t===5?[1,-1]:[1])){const off=s.w/2+0.8;POLEL.push(s.x-sn*off*sd,s.y+c*off*sd)}}
+const POLES=new Float32Array(POLEL),gPole=mkGrid();for(let i=0;i<POLES.length;i+=2)ins(gPole,[POLES[i],POLES[i+1],POLES[i],POLES[i+1]],i/2);
 // ---------- canvas ----------
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0}
@@ -200,15 +203,19 @@ function shadowCopy(r){subdiv(r);const s=r.sub,q=new Float32Array(s.length);for(
 const ped={x:0,y:0,a:0,v:0,L:0,last:null,under:false,walk:0,hv:0,grade:0,Hp:null};car.hv=0;car.grade=0;car.Hp=null;
 let active=car,onFoot=false;car.L=0;car.last=null;car.under=false;
 let streetName='',onRoadNow=true,bump=0;
-const CARPTS=[[2.2,0.9],[2.2,-0.9],[-2.2,0.9],[-2.2,-0.9],[0,0]],PEDPTS=[[0.3,0],[-0.3,0],[0,0.3],[0,-0.3],[0,0]];
+const CARPTS=[[2.2,0.85],[2.2,-0.85],[-2.2,0.85],[-2.2,-0.85],[2.25,0],[-2.25,0],[1.1,0.9],[1.1,-0.9],[-1.1,0.9],[-1.1,-0.9],[0,0]],PEDPTS=[[0.3,0],[-0.3,0],[0,0.3],[0,-0.3],[0,0]];
 function collides(x,y,a,L,pts){const ca=Math.cos(a),sa=Math.sin(a);
  if(L!==0)return false;
  stamp++;const ids=query(gBld,seenB,x-4,y-4,x+4,y+4,[]);
  for(const [u,v] of pts){const px=x+ca*u-sa*v,py=y+sa*u+ca*v;
   for(const k of ids){const b=bld[k];if(px<b.bb[0]||px>b.bb[2]||py<b.bb[1]||py>b.bb[3])continue;if(pipR(b.rings,px,py))return true}}
- stamp++;const rv=query(gRiv,seenRv,x-2,y-2,x+2,y+2,[]);for(const k of rv){const r=rivers[k];if(r.w<8)continue;if(polyDist(r.p,x,y)<r.w/2-1)return true}
- {stamp++;const ll=query(gLu,seenLu,x-1,y-1,x+1,y+1,[]);for(const k of ll){const g=lu[k];if(g.c!==10||x<g.bb[0]||x>g.bb[2]||y<g.bb[1]||y>g.bb[3])continue;if(pipR(g.rings,x,y))return true}}
- stamp++;const wt=query(gWat,seenW,x-2,y-2,x+2,y+2,[]);for(const k of wt){const w=water[k];if(x<w.bb[0]||x>w.bb[2]||y<w.bb[1]||y>w.bb[3])continue;if(pip(w.p,x,y))return true}
+ if(!roadsAt(x,y,0.3).some(o=>o.r.c<=10&&o.r.L===0)){const wp=pts===PEDPTS?[[0,0]]:[[1.8,0],[-1.8,0],[0,0]];
+  stamp++;const rv=query(gRiv,seenRv,x-3,y-3,x+3,y+3,[]);stamp++;const ll=query(gLu,seenLu,x-3,y-3,x+3,y+3,[]);stamp++;const wt=query(gWat,seenW,x-3,y-3,x+3,y+3,[]);
+  for(const [u,v] of wp){const px=x+ca*u-sa*v,py=y+sa*u+ca*v;
+   for(const k of rv){const r=rivers[k];if(r.w<8)continue;if(polyDist(r.p,px,py)<r.w/2-1)return true}
+   for(const k of ll){const g=lu[k];if(g.c!==10||px<g.bb[0]||px>g.bb[2]||py<g.bb[1]||py>g.bb[3])continue;if(pipR(g.rings,px,py))return true}
+   for(const k of wt){const w=water[k];if(px<w.bb[0]||px>w.bb[2]||py<w.bb[1]||py>w.bb[3])continue;if(pip(w.p,px,py))return true}}}
+ {const ps=query(gPole,null,x-4,y-4,x+4,y+4,[]);for(const k of ps){const qx=POLES[k*2],qy=POLES[k*2+1];for(const [u,v] of pts){const px=x+ca*u-sa*v,py=y+sa*u+ca*v;if((px-qx)**2+(py-qy)**2<0.09)return true}}}
  {const tl=query(gTree,null,x-4,y-4,x+4,y+4,[]);for(const k of tl){if(trK[k]===2)continue;for(const [u,v] of pts){const px=x+ca*u-sa*v,py=y+sa*u+ca*v;if((px-trX[k])**2+(py-trY[k])**2<0.3)return true}}}
  {const pl=query(gPark,null,x-5,y-5,x+5,y+5,[]);for(const k of pl){const s=stalls[k];if(!s.car)continue;const c2=Math.cos(s.a),s2=Math.sin(s.a);for(const [u,v] of pts){const px=x+ca*u-sa*v-s.x,py=y+sa*u+ca*v-s.y;const lu2=px*c2+py*s2,lv=-px*s2+py*c2;if(Math.abs(lu2)<2.2&&Math.abs(lv)<0.9)return true}}}
  {stamp++;const bl=query(gBar,seenBar,x-4,y-4,x+4,y+4,[]);for(const k of bl){const r=BAR[k];if(x<r.bb[0]-4||x>r.bb[2]+4||y<r.bb[1]-4||y>r.bb[3]+4)continue;for(const [u,v] of pts){const px=x+ca*u-sa*v,py=y+sa*u+ca*v;if(polyDist(r.p,px,py)<(r.k===2?0.7:0.3))return true}}}
@@ -247,7 +254,13 @@ function stepCar(dt,inp){
  const ca=Math.cos(car.a),sa=Math.sin(car.a);
  const nx=car.x+(ca*car.v-sa*car.vl)*dt,ny=car.y+(sa*car.v+ca*car.vl)*dt;
  const ox=car.x,oy=car.y;const lr=layerResolve(car,nx,ny,false);
- if(!lr.ok||collides(nx,ny,car.a,lr.L,CARPTS)){if(!onFoot)bump=Math.min(1,Math.abs(car.v)/20);car.v*=-0.3;car.vl*=-0.3;return}
+ let blocked=!lr.ok||collides(nx,ny,car.a,lr.L,CARPTS)||steep(car,nx,ny);
+ if(blocked){
+  // zkus sklouznout podél překážky
+  const tries=[[nx,car.y],[car.x,ny]];let done=false;
+  for(const [tx,ty] of tries){const l2=layerResolve(car,tx,ty,false);if(l2.ok&&!collides(tx,ty,car.a,l2.L,CARPTS)&&!steep(car,tx,ty)){const sp=Math.abs(car.v);if(!onFoot)bump=Math.min(0.6,sp/40);car.v*=0.8;car.x=tx;car.y=ty;car.L=l2.L;finish(car,l2);done=true;break}}
+  if(!done){if(!onFoot)bump=Math.min(1,Math.abs(car.v)/20);if(collides(car.x,car.y,car.a,car.L,CARPTS)){car.x=nx;car.y=ny;car.v*=0.3;return}car.v*=-0.25;car.vl*=-0.25}
+  return}
  car.x=Math.max(X0,Math.min(X1,nx));car.y=Math.max(Y0,Math.min(Y1,ny));car.L=lr.L;
  const cur=finish(car,lr);trackH(car,Math.hypot(nx-ox,ny-oy));
  if(!onFoot)onRoadNow=car.L!==0||cur.some(o=>o.r.c<=9||(o.r.c===10&&o.r.sw));
@@ -260,10 +273,11 @@ function stepPed(dt,inp){
  ped.walk+=ped.v*dt*2.2;
  const nx=ped.x+Math.cos(ped.a)*ped.v*dt,ny=ped.y+Math.sin(ped.a)*ped.v*dt;
  const lr=layerResolve(ped,nx,ny,true);
- if(!lr.ok||collides(nx,ny,ped.a,lr.L,PEDPTS)){ped.v=0;return}
+ if(!lr.ok||collides(nx,ny,ped.a,lr.L,PEDPTS)||steep(ped,nx,ny)){const tx=[[nx,ped.y],[ped.x,ny]];for(const [a,b] of tx){const l2=layerResolve(ped,a,b,true);if(l2.ok&&!collides(a,b,ped.a,l2.L,PEDPTS)){ped.x=a;ped.y=b;ped.L=l2.L;finish(ped,l2);return}}ped.v=0;return}
  const ox=ped.x,oy=ped.y;ped.x=nx;ped.y=ny;ped.L=lr.L;finish(ped,lr);trackH(ped,Math.hypot(nx-ox,ny-oy));
 }
 function trackH(e,ds){const th=entTargetH(e);e.hv+=(th-e.hv)*0.25;const H=elevAt(e.x,e.y)+th;if(e.Hp!==null&&ds>0.01){const g=(H-e.Hp)/ds;e.grade+=(Math.max(-0.3,Math.min(0.3,g))-e.grade)*0.15}e.Hp=H}
+function steep(e,nx,ny){if(e.L!==0||onRoadNow&&e===car&&roadsAt(nx,ny,0.5).some(o=>o.r.c<=9))return false;const ds=Math.hypot(nx-e.x,ny-e.y);if(ds<1e-4)return false;const ux=(nx-e.x)/ds,uy=(ny-e.y)/ds;const g=(elevAt(nx+ux*2,ny+uy*2)-elevAt(e.x,e.y))/(2+ds);return g>(e===car?0.22:0.45)}
 function step(dt){const inp=input();stepCar(dt,inp);if(onFoot)stepPed(dt,inp)}
 function toggleFoot(){
  if(!onFoot){if(Math.abs(car.v)>3)return;const ca=Math.cos(car.a),sa=Math.sin(car.a);
@@ -325,12 +339,18 @@ function drawMarkings(veh){ctx.lineCap='butt';const W2='rgba(250,250,245,.85)';
  ctx.lineWidth=0.2;ctx.beginPath();for(const q of edge)pathLine(q);ctx.stroke()}
 function drawRoads(list,L,f){
  if(!list.length)return;setWorld(f);const cap=L>0?'butt':'round';ctx.lineCap=cap;ctx.lineJoin='round';
- const paths=list.filter(r=>r.c===10&&r.s!==2&&r.s!==1),veh=list.filter(r=>r.c!==10&&r.c!==8),tracks=list.filter(r=>r.c===8),cross=list.filter(r=>r.c===10&&r.s===2);
+ const paths=list.filter(r=>r.c===10&&r.s!==2&&r.s!==1&&r.s!==3),veh=list.filter(r=>r.c!==10&&r.c!==8),tracks=list.filter(r=>r.c===8),cross=list.filter(r=>r.c===10&&r.s===2);
  const stroke=(arr,w,col)=>{if(!arr.length)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();for(const r of arr)pathLine(r.p);ctx.stroke()};
  const byW=(arr,fn,col)=>{const m=new Map();for(const r of arr){const w=fn(r);if(w<=0)continue;const k=w.toFixed(2);(m.get(k)||m.set(k,[]).get(k)).push(r)}for(const [k,a] of m)stroke(a,+k,typeof col==='function'?col(a[0]):col)};
  // pěšiny a cesty v parku – tenké, pod silnicemi
- byW(paths,r=>Math.max(1.6,Math.min(r.w,3)),L>0?'#b9b2a4':'#d9cdb0');
- byW(tracks,r=>3.2,'#a58f68');
+ const P0=paths.filter(r=>r.s===0||r.s===5),P4=paths.filter(r=>r.s===4),P6=paths.filter(r=>r.s===6),P7=paths.filter(r=>r.s===7);
+ const pw=r=>Math.max(1.8,Math.min(r.w,3.2));
+ byW(P4,r=>pw(r)+0.5,'#a8946c');byW(P4,pw,'#c9b48a');
+ byW(P0.concat(P6),r=>pw(r)+0.4,'#9c968b');byW(P0,pw,L>0?'#b9b2a4':'#8d8c88');byW(P6,pw,cobble());
+ byW(P7,r=>pw(r)+0.4,'#7f7a70');ctx.setLineDash([0.25,0.3]);ctx.lineCap='butt';byW(P7,pw,'#c9c3b6');ctx.setLineDash([]);ctx.lineCap=cap;
+ byW(tracks,r=>3.4,'#8f7a55');byW(tracks,r=>2.8,'#b39b70');
+ // zakreslené chodníky (kostky), lem je stejný vzor, takže splynou
+ byW(list.filter(r=>r.c===10&&r.s===1),r=>2.6,cobble());
  // 1) chodník z kostek (lem kolem městských ulic) – všechno najednou, takže se v křižovatkách spojí
  const urb=veh.filter(r=>r.sw&&L===0);byW(urb,r=>r.w+6,cobble());
  // 2) obrubník + asfalt: nejdřív všechny lemy, pak všechny výplně
@@ -359,7 +379,7 @@ function draw(){
  stamp++;const rv=query(gRiv,seenRv,vx0,vy0,vx1,vy1,[]);ctx.lineCap='round';ctx.lineJoin='round';
   for(const k of rv){const r=rivers[k];ctx.strokeStyle='#3d6c98';ctx.lineWidth=r.w;ctx.beginPath();pathLine(r.p);ctx.stroke()}
  stamp++;const wl=query(gWat,seenW,vx0,vy0,vx1,vy1,[]);ctx.fillStyle='#3d6c98';for(const k of wl){ctx.beginPath();pathPoly(water[k].p);ctx.fill()}
- if(terrain)drawTerrain();
+
  stamp++;const rl=query(gRoad,seenR,vx0,vy0,vx1,vy1,[]);const byL={};for(const k of rl){const r=roads[k];(byL[r.L]||(byL[r.L]=[])).push(r)}
  stamp++;const rails0=query(gRail,seenRl,vx0,vy0,vx1,vy1,[]).map(k=>rails[k]);
  const drawRails=(list,f)=>{if(!list.length)return;setWorld(f);ctx.lineCap='butt';ctx.strokeStyle='#8b8378';ctx.lineWidth=4.2;ctx.beginPath();for(const r of list)pathLine(r.p);ctx.stroke();
@@ -367,6 +387,7 @@ function draw(){
   ctx.strokeStyle='#2b2b2b';ctx.lineWidth=1.9;ctx.beginPath();for(const r of list)pathLine(r.p);ctx.stroke();ctx.strokeStyle='#8b8378';ctx.lineWidth=1.35;ctx.beginPath();for(const r of list)pathLine(r.p);ctx.stroke()};
  drawRoads(byL[0]||[],0,1);
  drawRails(rails0.filter(r=>r.L===0),1);
+ setWorld(1);if(terrain)drawTerrain();
  drawGroundExtras(vx0,vy0,vx1,vy1);
  drawTreeShadows(vx0,vy0,vx1,vy1);
  const tun=(byL[-1]||[]).concat(byL[-2]||[]);
