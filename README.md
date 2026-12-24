@@ -4,7 +4,7 @@ Hra ve stylu GTA 1 (pohled shora) se skutečnou mapou Pardubic: centrum, Polabin
 
 ## Hraní
 
-Otevři `index.html` přes GitHub Pages, nebo spusť lokální server (`python3 -m http.server`) a otevři http://localhost:8000. Hra je dělaná na mobil na šířku, ale jde ovládat i klávesnicí:
+Hraj na **https://hzikll.github.io/pardubice-gta/**. Soubory hry jsou ve složce `docs/`. Lokálně: `cd docs && python3 -m http.server` a otevři http://localhost:8000. Hra je dělaná na mobil na šířku, ale jde ovládat i klávesnicí:
 
 - šipky / WASD: řízení
 - mezerník: ruční brzda (pěšky běh)
