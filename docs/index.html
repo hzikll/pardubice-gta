@@ -247,7 +247,7 @@ function stepCar(dt,inp){
  if(car.v>maxV)car.v-=(car.v-maxV)*dt*2.5;if(car.v<-8)car.v=-8;
  const grip=hb?0.8:(onRoad?7:4);
  const turn=car.steer*Math.min(1,Math.abs(car.v)/3.5)*(hb?3.8:3.0)/(1+Math.abs(car.v)/45)*Math.sign(car.v||1);
- car.a+=turn*dt;
+ {const oa=car.a;car.a+=turn*dt;if(car.L===0&&collides(car.x,car.y,car.a,0,CARPTS)&&!collides(car.x,car.y,oa,0,CARPTS))car.a=oa;}
  car.vl+=-car.steer*Math.max(0,car.v-12)*0.06*dt*(hb?6:1);car.vl-=car.vl*Math.min(1,grip*dt);
  if(hb)car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),5*dt);
  if(Math.abs(car.v)<0.01&&Math.abs(car.vl)<0.01)return;
@@ -259,7 +259,7 @@ function stepCar(dt,inp){
   // zkus sklouznout podél překážky
   const tries=[[nx,car.y],[car.x,ny]];let done=false;
   for(const [tx,ty] of tries){const l2=layerResolve(car,tx,ty,false);if(l2.ok&&!collides(tx,ty,car.a,l2.L,CARPTS)&&!steep(car,tx,ty)){const sp=Math.abs(car.v);if(!onFoot)bump=Math.min(0.6,sp/40);car.v*=0.8;car.x=tx;car.y=ty;car.L=l2.L;finish(car,l2);done=true;break}}
-  if(!done){if(!onFoot)bump=Math.min(1,Math.abs(car.v)/20);if(collides(car.x,car.y,car.a,car.L,CARPTS)){car.x=nx;car.y=ny;car.v*=0.3;return}car.v*=-0.25;car.vl*=-0.25}
+  if(!done){if(!onFoot)bump=Math.min(1,Math.abs(car.v)/20);if(collides(car.x,car.y,car.a,car.L,CARPTS)){car.x=nx;car.y=ny;car.L=lr.L;return}car.v*=-0.25;car.vl*=-0.25}
   return}
  car.x=Math.max(X0,Math.min(X1,nx));car.y=Math.max(Y0,Math.min(Y1,ny));car.L=lr.L;
  const cur=finish(car,lr);trackH(car,Math.hypot(nx-ox,ny-oy));
@@ -293,7 +293,7 @@ if(DEM){const bin=atob(DEM.d);const u=new Uint8Array(bin.length);for(let i=0;i<b
 function elevAt(x,y){if(!demA)return 0;const fx=Math.max(0,Math.min(DEM.w-1.001,(x-X0)/DEM.res)),fy=Math.max(0,Math.min(DEM.h-1.001,(y-Y0)/DEM.res));const i=fx|0,j=fy|0,a=fx-i,b=fy-j,w=DEM.w;
  return (demA[j*w+i]*(1-a)*(1-b)+demA[j*w+i+1]*a*(1-b)+demA[(j+1)*w+i]*(1-a)*b+demA[(j+1)*w+i+1]*a*b)/10}
 if(D.shade){const im=new Image();im.onload=()=>{terrain=im;const m=mm.getContext('2d');m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='soft-light';m.drawImage(im,0,0,mm.width,mm.height);m.globalCompositeOperation='source-over'};im.src=D.shade}
-function drawTerrain(){ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation='soft-light';ctx.drawImage(terrain,X0,Y0,X1-X0,Y1-Y0);ctx.drawImage(terrain,X0,Y0,X1-X0,Y1-Y0);ctx.drawImage(terrain,X0,Y0,X1-X0,Y1-Y0);ctx.globalCompositeOperation='source-over'}
+function drawTerrain(){ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation='soft-light';ctx.drawImage(terrain,X0,Y0,X1-X0,Y1-Y0);ctx.globalCompositeOperation='source-over'}
 const DCAM=190,DB=110;let camx=car.x,camy=car.y,z=5;
 const RCOL=['#4a4a4f','#4d4d52','#56565b','#5c5c61','#626267','#5c5c61','#68686d','#707074','#8a7a5c','#a8a296','#cdbf9e','#6a6a6e'];
 const ROUT=['#e6c35a','#e6c35a','#d9d4c4','#d9d4c4','#cfcabb','#cfcabb','#bdb8aa','#aaa69a','#7a6a4c','#bdb6a8','#cdbf9e','#aaa'];
@@ -576,7 +576,7 @@ function drawMini(){const s=2;mctx.setTransform(1,0,0,1,0,0);mctx.fillStyle='#00
 const elS=document.getElementById('street'),elSub=document.getElementById('sub'),elSp=document.getElementById('speed');
 let lastT=performance.now(),hudT=0;
 function loop(t){const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
- const n=Math.ceil(dt/0.0167);for(let i=0;i<n;i++)step(dt/n);
+ const n=Math.min(12,Math.max(Math.ceil(dt/0.0167),Math.ceil(Math.abs(car.v)*dt/0.25)));for(let i=0;i<n;i++)step(dt/n);
  draw();hudT+=dt;if(hudT>0.15){hudT=0;drawMini();elS.textContent=streetName||(onRoadNow?'Pardubice':'Mimo silnici');
   elSub.textContent=active.L>0?(onFoot?'🌉 Lávka / most':'🌉 Most / nadjezd'):active.L<0?(onFoot&&active.last&&active.last.c===10?'🚇 Podchod':'🚇 Tunel / podjezd'):'';const alt=Math.round(elevAt(active.x,active.y)+active.hv);const gp=Math.round(active.grade*100);if(Math.abs(gp)>=1&&Math.abs(active.v)>0.3)elSub.textContent=(elSub.textContent?elSub.textContent+' · ':'')+(gp>0?'⬈ do kopce ':'⬊ z kopce ')+Math.abs(gp)+' %';elSp.innerHTML=(onFoot?'🚶<small>pěšky':Math.round(Math.abs(car.v)*3.6)+'<small>km/h')+' · '+alt+' m n. m.</small>'}
  requestAnimationFrame(loop)}
@@ -601,7 +601,7 @@ document.getElementById('listClose').onclick=()=>{listM.style.display='none'};
 document.getElementById('listClear').onclick=()=>{if(!bugs.length)return;const b=document.getElementById('listClear');if(b.dataset.c){bugs=[];saveBugs();renderList();b.textContent='Smazat vše';delete b.dataset.c}else{b.dataset.c=1;b.textContent='Opravdu smazat?'}};
 document.getElementById('listCopy').onclick=async()=>{const txt=bugText();const msg=document.getElementById('copyMsg');try{await navigator.clipboard.writeText(txt);msg.textContent='✅ Zkopírováno – vlož to Claudovi do chatu.'}catch(e){const o=document.getElementById('bugOut');o.style.display='block';o.value=txt;o.focus();o.select();msg.textContent='Kopírování se nepovedlo automaticky – podrž prst v textu níže a dej Kopírovat.'}};
 addEventListener('keydown',e=>{if(bugM.style.display==='flex'||listM.style.display==='flex')e.stopPropagation()},true);
-window.__g={car,ped,roads,roadsAt,toggleFoot,get active(){return active}};requestAnimationFrame(loop);
+window.__g={snap:(x,y)=>snapToRoad(x,y),car,ped,roads,roadsAt,toggleFoot,collides:(x,y,a,L)=>collides(x,y,a,L,CARPTS),get active(){return active}};requestAnimationFrame(loop);
 }).catch(e=>{document.getElementById('load').textContent='Chyba načítání mapy: '+e.message});
 </script>
 </body>
